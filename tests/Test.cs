@@ -1,0 +1,182 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+
+namespace VramSaver
+{
+    // Engine tests on a throw-away copy: Test.exe <empty folder> <real mods folder>. The real mods folder is only read.
+    static class Test
+    {
+        static int bad, good;
+        static void Ok(bool c, string what) { if (c) good++; else { bad++; Console.WriteLine("FAIL " + what); } }
+
+        static void CopyMod(string from, string to, Func<string, bool> pick, int max)
+        {
+            string b = Path.Combine(from, "gamedata", "textures");
+            foreach (string f in Directory.GetFiles(b, "*.dds", SearchOption.AllDirectories).Where(f => pick(f.Substring(b.Length + 1).ToLowerInvariant())).Take(max))
+            { string t = Path.Combine(to, "gamedata", "textures", f.Substring(b.Length + 1)); Directory.CreateDirectory(Path.GetDirectoryName(t)); File.Copy(f, t); }
+        }
+
+        static byte[] Dds(int w, int h, int mips, int bits, Func<int, int, int, byte> px)
+        {
+            var m = new MemoryStream(); var b = new BinaryWriter(m);
+            b.Write(0x20534444); b.Write(124); b.Write(0x1007); b.Write(h); b.Write(w); b.Write(w * bits / 8); b.Write(0); b.Write(mips);
+            for (int i = 0; i < 11; i++) b.Write(0);
+            b.Write(32); b.Write(bits == 32 ? 0x41 : 0x40); b.Write(0); b.Write(bits); b.Write(0xff0000); b.Write(0xff00); b.Write(0xff); b.Write(bits == 32 ? unchecked((int)0xff000000) : 0);
+            b.Write(0x1000); for (int i = 0; i < 4; i++) b.Write(0);
+            for (int k = 0; k < mips; k++) for (int y = 0; y < Math.Max(1, h >> k); y++) for (int x = 0; x < Math.Max(1, w >> k); x++) for (int c = 0; c < bits / 8; c++) b.Write(px(x << k, y << k, c));
+            return m.ToArray();
+        }
+
+        static string Hash(string dir)
+        {
+            using (var sha = System.Security.Cryptography.SHA1.Create())
+                return string.Join("\n", Directory.GetFiles(dir, "*", SearchOption.AllDirectories).OrderBy(f => f).Select(f => f + BitConverter.ToString(sha.ComputeHash(File.ReadAllBytes(f))) + File.GetLastWriteTimeUtc(f).Ticks));
+        }
+
+        static int Main(string[] a)
+        {
+            L.Ru = false;
+            string root = a[0], real = a[1], mods = Path.Combine(root, "mods"), prof = Path.Combine(root, "profiles", "Тест");
+            App.DataDir = root;
+            Directory.CreateDirectory(prof);
+            Mo2.GameRunning = () => false; Mo2.Mo2Running = () => false;
+            File.WriteAllText(Path.Combine(root, "ModOrganizer.ini"), "[General]\r\nselected_profile=@ByteArray(\\xd0\\xa2\\xd0\\xb5\\xd1\\x81\\xd1\\x82)\r\ngamePath=@ByteArray(F:\\\\Anomaly)\r\n");
+            var rnd = new Random(1);
+            CopyMod(Path.Combine(real, "Vehicle Redux"), Path.Combine(mods, "Vehicle Redux"), f => true, 12);
+            CopyMod(Path.Combine(real, "438- Sights and Optics Retexture - Meowie"), Path.Combine(mods, "438- Sights & Оптика"), f => f.Contains("bump"), 10);
+            CopyMod(Path.Combine(real, "Retrogue's Additional Weapons"), Path.Combine(mods, "Retrogue's Additional Weapons"), f => true, 60);
+            string syn = Path.Combine(mods, "Synth", "gamedata", "textures", "wpn");
+            Directory.CreateDirectory(syn);
+            Func<int, int, int, byte> smooth = (x, y, c) => (byte)((x / 16 + y / 8 * (c + 1)) & 255 / (c + 1));
+            File.WriteAllBytes(syn + "\\nomip32.dds", Dds(4096, 2048, 1, 32, smooth));
+            File.WriteAllBytes(syn + "\\nomip24.dds", Dds(4096, 4096, 1, 24, smooth));
+            File.WriteAllBytes(syn + "\\raw24mip.dds", Dds(1024, 1024, 11, 24, smooth));
+            var noise = new byte[1 << 20]; rnd.NextBytes(noise);
+            File.WriteAllBytes(syn + "\\noise.dds", Dds(4096, 4096, 13, 32, (x, y, c) => noise[(x * 7919 + y * 104729 + c * 31) & 0xfffff]));
+            File.WriteAllBytes(syn + "\\odd.dds", Dds(4100, 4100, 13, 32, smooth));
+            var cut = Dds(4096, 4096, 13, 32, smooth); Array.Resize(ref cut, cut.Length - 5000); File.WriteAllBytes(syn + "\\cut.dds", cut);
+            File.WriteAllText(syn + "\\junk.dds", "nonsense");
+            File.WriteAllBytes(syn + "\\my_scope.dds", Dds(4096, 4096, 13, 32, smooth));
+            string deep = Path.Combine(syn, new string('a', 90), new string('b', 90)); Directory.CreateDirectory(@"\\?\" + deep);
+            File.WriteAllBytes(@"\\?\" + deep + "\\deep_long_name.dds", Dds(4096, 4096, 13, 32, smooth));
+            Directory.CreateDirectory(Path.Combine(mods, "Taken" + App.Suffix)); File.WriteAllText(Path.Combine(mods, "Taken" + App.Suffix, "mine.txt"), "x");
+            Directory.CreateDirectory(Path.Combine(mods, "Taken", "gamedata", "textures", "wpn")); File.Copy(syn + "\\nomip32.dds", Path.Combine(mods, "Taken", "gamedata", "textures", "wpn", "nomip32.dds"));
+            string list = Path.Combine(prof, "modlist.txt");
+            File.WriteAllText(list, "# This file was automatically generated by Mod Organizer.\r\n+Top\r\n+Synth\r\n-Guns_separator\r\n+438- Sights & Оптика\r\n+Retrogue's Additional Weapons\r\n+Vehicle Redux\r\n+Taken\r\n-Off\r\n*Unmanaged: x\r\n", new UTF8Encoding(false));
+            string list0 = File.ReadAllText(list), before = Hash(mods);
+
+            var mo2 = Mo2.Open(root);
+            Ok(mo2.Ok && mo2.ActiveProfile == "Тест", "mo2 open " + mo2.Error + " " + mo2.ActiveProfile);
+            var sc = new Scanner(mo2);
+            var all = sc.Scan("Тест", new Progress());
+            foreach (var m in all) Console.WriteLine(m.Name + " " + m.Kind + " " + m.Tex.Count + " replaced " + m.Replaced);
+            Ok(all.Single(m => m.Name == "Vehicle Redux").Kind == Kind.Vehicles, "kind vehicles");
+            Ok(all.Single(m => m.Name.StartsWith("Retro")).Kind == Kind.Weapons, "kind weapons");
+            Ok(all.Single(m => m.Name == "Taken").Replaced == 1, "replaced");
+            Ok(all.All(m => m.Tex.All(t => !t.Rel.Contains("gamedata"))), "paths start under textures");
+            var again = new Scanner(mo2).Scan("Тест", new Progress());
+            Ok(again.Sum(m => m.VramAll) == all.Sum(m => m.VramAll), "cache gives the same");
+
+            foreach (string r in new[] { "wpn\\507_chevron.dds", "wpn\\509_407_eot.dds", "wpn\\ins2_toz\\toz_dot.dds", "wpn\\shared\\laserdot_red.dds", "wpn\\eotech_d.dds", "wpn\\scope_reticles\\a.dds" }) Ok(Rules.CatOf(r) == Cat.Reticles, "reticle " + r);
+            foreach (string r in new[] { "wpn\\ts30a2\\ts30a2_glass.dds", "weapons\\sights\\specter_blk.dds" }) Ok(Rules.CatOf(r) == Cat.Scopes, "scope " + r);
+            foreach (string r in new[] { "glas\\glas_01.dds", "wpn\\holosun507.dds", "wpn\\deltapoint_bump.dds", "wpn\\mark4lr\\mark4lr.dds", "act\\robot.dds", "props\\dot_a.dds" }) Ok(Rules.CatOf(r) == Cat.None, "not protected " + r);
+            foreach (string pr0 in new[] { "Light", "Balanced", "Strong" }) foreach (bool x in new[] { false, true })
+                { var o = new Options { Preset = pr0, Limits = Rules.Preset(pr0), Compress = x, NoMips = x }; Ok(all.All(m => m.Tex.Count(t => t.PlanFor(o, m.Kind, null).Any) == m.Big.Count(t => t.PlanFor(o, m.Kind, null).Any)), "short list " + pr0); }
+            Func<string, Kind, long, bool> tick = (n, k, g) => Rules.WhyNot(new Mod { Name = n, Kind = k }, g << 20) == null;
+            Ok(tick("A", Kind.Trees, 60) && !tick("A", Kind.Trees, 40) && !tick("A", Kind.Hands, 900) && !tick("A", Kind.Other, 900) && !tick("Shader Scopes", Kind.Weapons, 900), "default ticks");
+            Ok(Updates.Parse("{\"x\":1,\"tag_name\":\"v1.12.3\"}") == new Version(1, 12, 3) && Updates.Parse("{}") == null, "version");
+            var s1 = new Settings { Mo2Dir = "C:\\secret", Profile = "secret" }; s1.Opt.Preset = "Custom"; s1.Opt.Limits = s1.Custom; s1.Custom[Kind.Trees] = Limit.K1; s1.Opt.Compress = true; s1.Keep.Add("wpn\\a.dds"); s1.Ticks["Мод"] = false;
+            string share = Path.Combine(root, "share.json"); s1.Export(share); var s2 = Settings.Import(share);
+            Ok(!File.ReadAllText(share).Contains("secret") && s2.Opt.Preset == "Custom" && s2.Opt.Limits[Kind.Trees] == Limit.K1 && s2.Opt.Compress && s2.Keep.SetEquals(s1.Keep) && s2.Ticks["Мод"] == false, "share settings");
+            foreach (string junk in new[] { "nonsense", "[]", "{}", "{\"type\":\"VRAM Saver settings\",\"options\":5,\"keep\":{\"a\":1},\"ticks\":[1]}" }) { File.WriteAllText(share, junk); string err = null; try { Settings.Import(share); } catch (Exception e) { err = e.Message; } Ok(junk.Length > 20 ? err == null : err != null && err.Contains("not a settings file"), "odd share file " + junk + ": " + err); }
+
+            foreach (bool full in new[] { false, true })
+            {
+                var o = new Options { Compress = full, NoMips = full };
+                var keep = new HashSet<string>();
+                var w = System.Diagnostics.Stopwatch.StartNew();
+                var res = Builder.Run(mo2, all.Select(m => new BuildJob { Mod = m, Opt = o }).ToList(), keep, 4, new Progress());
+                Console.WriteLine("full=" + full + ": packs {0} made {1} failed {2} same {3} removed {4}, {5} -> {6}, {7:0.0} s", res.Packs, res.Made, res.Failed, res.Unchanged, res.Removed, Fmt.Size(res.VramOld), Fmt.Size(res.VramNew), w.Elapsed.TotalSeconds);
+                foreach (string e in res.Errors) Console.WriteLine("   " + e);
+                foreach (var p in res.Done)
+                {
+                    var src = all.Single(m => m.Name == p.Source);
+                    foreach (var f in p.Files.Where(f => f.Value.Error == null))
+                    {
+                        var t = src.Tex.Single(x => x.Rel == f.Key); var plan = t.PlanFor(o, src.Kind, keep); var d = DdsInfo.Read(p.FileOf(f.Key));
+                        Ok(d.W == t.D.W >> plan.Drop && d.H == t.D.H >> plan.Drop, "size " + f.Key);
+                        Ok(new FileInfo(PathEx.Long(p.FileOf(f.Key))).Length == d.Start + Enumerable.Range(0, d.Mips).Sum(k => d.Level(k)), "length " + f.Key);
+                        if (d.Format != "BGRA" && t.D.Bits != 24 && f.Value.What != "x") Ok(t.VramAfter(plan) == f.Value.VramNew || plan.Compress && f.Value.New.Contains("RGBA8"), "estimate " + f.Key + " " + t.VramAfter(plan) + " " + f.Value.VramNew);
+                        if (f.Value.What == "level") { byte[] x = File.ReadAllBytes(PathEx.Long(t.Path)), y = File.ReadAllBytes(PathEx.Long(p.FileOf(f.Key))); int len = y.Length - t.D.Start, off = t.D.Start + (int)Enumerable.Range(0, plan.Drop).Sum(k => t.D.Level(k)); Ok(x.Skip(off).Take(len).SequenceEqual(y.Skip(t.D.Start)), "bytes " + f.Key); }
+                    }
+                    var r2 = p.Files.Where(f => f.Value.Error == null).GroupBy(f => f.Value.What).Select(g => g.Key + " " + g.Count());
+                    Console.WriteLine("   " + p.Name + ": " + string.Join(", ", r2));
+                }
+                Ok(!res.Names.Contains("Taken" + App.Suffix) && Directory.GetFileSystemEntries(Path.Combine(mods, "Taken" + App.Suffix)).Length == 1, "foreign folder untouched");
+                var res2 = Builder.Run(mo2, all.Where(m => m.Name != "Taken").Select(m => new BuildJob { Mod = m, Opt = o }).ToList(), keep, 4, new Progress());
+                Ok(res2.Made == 0, "second run makes nothing, made " + res2.Made);
+            }
+            var packs = Directory.GetDirectories(mods).Where(Pack.IsPack).Select(Pack.Load).ToList();
+            var sy = packs.Single(p => p.Source == "Synth");
+            Ok(!sy.Files.ContainsKey("wpn\\my_scope.dds"), "scope protected");
+            Ok(sy.Files["wpn\\cut.dds"].Error != null, "cut file fails");
+            Ok(sy.Files["wpn\\noise.dds"].New.Contains("RGBA8"), "noise stays uncompressed: " + sy.Files["wpn\\noise.dds"].New + sy.Files["wpn\\noise.dds"].Error);
+            Console.WriteLine(File.ReadAllText(Path.Combine(sy.Dir, Pack.ReportName)));
+
+            // placement, checks, undo
+            string bk = Builder.Place(mo2, "Тест", packs);
+            Ok(File.ReadAllText(bk) == list0, "backup");
+            Console.WriteLine(File.ReadAllText(list));
+            var st = Checker.Check(mo2, "Тест", sc, new HashSet<string>());
+            Ok(st.Count == packs.Count && st.All(s => s.Fix == Fix.None), "all fine: " + string.Join("; ", st.Select(s => s.Pack.Source + "=" + s.Text)));
+            Ok(Builder.Place(mo2, "Тест", packs) == null, "placing again changes nothing");
+            string placed = File.ReadAllText(list);
+            File.WriteAllText(list, placed.Replace("+Synth\r\n", "-Synth\r\n").Replace("+Vehicle Redux - VRAM Saver\r\n", "").Replace("+Top\r\n", "+Vehicle Redux - VRAM Saver\r\n+Top\r\n"), new UTF8Encoding(false));
+            string rf = Path.Combine(mods, "Retrogue's Additional Weapons", "gamedata", "textures", packs.Single(p => p.Source.StartsWith("Retro")).Files.Keys.First());
+            File.SetLastWriteTimeUtc(rf, DateTime.UtcNow);
+            st = Checker.Check(mo2, "Тест", sc, new HashSet<string>());
+            Func<string, Fix> fix = n => st.Single(s => s.Pack.Source.StartsWith(n)).Fix;
+            Ok(fix("Synth") == Fix.Disable && fix("Vehicle") == Fix.Order && fix("Retro") == Fix.Update && fix("438") == Fix.None, "states " + string.Join("; ", st.Select(s => s.Pack.Source + "=" + s.Text)));
+            // removing: files of others stay, everything of ours goes
+            string prof2 = Path.Combine(root, "profiles", "Second"); Directory.CreateDirectory(prof2); File.Copy(list, Path.Combine(prof2, "modlist.txt"));
+            Func<string, Pack> pk = n => Pack.Load(Builder.DirFor(mo2, all.Single(m => m.Name.StartsWith(n)).Name));
+            var gone = new[] { pk("Vehicle"), pk("Synth"), pk("438") }.ToList();
+            File.WriteAllText(Path.Combine(gone[0].Dir, "meta.ini"), "[General]"); File.WriteAllText(Path.Combine(gone[1].Dir, "notes.txt"), "mine");
+            string own = gone[2].FileOf(gone[2].Files.First(f => f.Value.Error == null).Key); File.WriteAllText(PathEx.Long(own), "my own");
+            Ok(Remover.UsedBy(mo2, "Тест", gone).SequenceEqual(new[] { "Second" }), "other profile named");
+            string l1 = File.ReadAllText(list); var rr = Remover.Run(mo2, "Тест", gone, new Progress());
+            Ok(rr.Gone == 1 && rr.Left.Count == 2 && rr.Errors.Count == 0, "removed " + rr.Gone + " " + string.Join(";", rr.Errors));
+            Ok(!Directory.Exists(gone[0].Dir) && Directory.GetFileSystemEntries(gone[1].Dir).Length == 1 && File.ReadAllText(PathEx.Long(own)) == "my own" && Directory.GetFiles(gone[2].Dir, "*", SearchOption.AllDirectories).Length == 1, "only our files are gone");
+            Ok(File.ReadAllText(rr.Backup) == l1 && gone.All(g => !File.ReadAllText(list).Contains(g.Name)) && File.ReadAllText(list).Contains("Retrogue's Additional Weapons - VRAM Saver"), "removed from the list");
+            bool refused = false; try { new Pack { Dir = Path.Combine(mods, "Synth") }.Remove(); } catch { refused = true; } Ok(refused, "an original is never removed");
+            foreach (var g in gone.Skip(1)) Directory.Delete(@"\\?\" + g.Dir, true);
+            packs = packs.Where(p => !gone.Any(g => g.Name == p.Name)).ToList();
+            var ml = new ModList(list); foreach (var p in packs) ml.Remove(p.Name); ml.Save();
+            Ok(File.ReadAllText(list) == list0.Replace("+Synth\r\n", "-Synth\r\n"), "undo restores the list");
+            File.WriteAllText(list, "+A\r\nsomething odd\r\n"); bool thrown = false; try { new ModList(list); } catch { thrown = true; } Ok(thrown, "odd list refused");
+            File.SetLastWriteTimeUtc(rf, new DateTime(all.Single(m => m.Name.StartsWith("Retro")).Tex.Single(t => PathEx.Long(rf).Equals(t.Path, StringComparison.OrdinalIgnoreCase)).Time, DateTimeKind.Utc));
+
+            // cancel, then continue; weaker options remove what is no longer wanted
+            foreach (var p in packs) Directory.Delete(@"\\?\" + p.Dir, true);
+            var pr = new Progress(); var stopper = new System.Threading.Timer(x => { if (pr.Done > 0) pr.Cancel = true; }, null, 0, 2);   // after the first texture, however fast the disk is
+            var fo = new Options { Compress = true, NoMips = true };
+            var jobs = all.Where(m => m.Name != "Taken").Select(m => new BuildJob { Mod = m, Opt = fo }).ToList();
+            var c1 = Builder.Run(mo2, jobs, new HashSet<string>(), 4, pr); stopper.Dispose();
+            var c2 = Builder.Run(mo2, jobs, new HashSet<string>(), 4, new Progress());
+            Console.WriteLine("cancelled after {0}, then {1} more", c1.Made, c2.Made);
+            Ok(!Directory.GetDirectories(mods).Any(d => Directory.GetDirectories(d, Texconv.StagePrefix + "*").Length > 0), "no work folders left");
+            Ok(c1.Cancelled && c2.Made > 0 && Directory.GetFiles(mods, "*.vramsaver-tmp", SearchOption.TopDirectoryOnly).Length == 0, "cancel and continue");
+            var c3 = Builder.Run(mo2, jobs.Select(j => new BuildJob { Mod = j.Mod, Opt = new Options { Preset = "Light", Limits = Rules.Preset("Light") } }).ToList(), new HashSet<string>(), 4, new Progress());
+            Ok(c3.Removed > 0, "removed " + c3.Removed);
+            foreach (string d in Directory.GetDirectories(mods).Where(Pack.IsPack).ToList()) Directory.Delete(@"\\?\" + d, true);
+            Ok(Hash(mods) == before, "originals untouched");
+            Ok(true, "");
+            long ram; Console.WriteLine("VRAM in use {0}, card {1}, {2}", Fmt.Size(Vram.Used(out ram)) + " + " + Fmt.Size(ram), Fmt.Size(Vram.Total()), Vram.CardName());
+            Console.WriteLine("{0} ok, {1} failed", good, bad);
+            return bad;
+        }
+    }
+}

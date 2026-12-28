@@ -1,0 +1,85 @@
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Background="{StaticResource Bg}" TextBlock.Foreground="{StaticResource Text}" TextBlock.FontSize="14" TextBlock.FontFamily="Segoe UI" UseLayoutRounding="True">
+  <DockPanel x:Name="Main">
+    <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="16,0">
+      <DockPanel LastChildFill="False">
+        <RadioButton x:Name="TabMake" Style="{StaticResource Tab}" IsChecked="True" Content="[[Make packs||Создать наборы]]"/>
+        <RadioButton x:Name="TabMy" Style="{StaticResource Tab}"><StackPanel Orientation="Horizontal"><TextBlock Text="[[My packs||Мои наборы]]"/><Border x:Name="Badge" Background="{StaticResource Accent}" CornerRadius="9" Padding="7,0" Margin="6,0,0,0" Visibility="Collapsed"><TextBlock x:Name="BadgeText" FontSize="12" FontWeight="SemiBold" Foreground="#1a1505" VerticalAlignment="Center"/></Border></StackPanel></RadioButton>
+        <Button x:Name="SettingsBtn" DockPanel.Dock="Right" Content="[[Settings||Настройки]]"/>
+        <Button x:Name="RescanBtn" DockPanel.Dock="Right" Content="[[Read mods again||Перечитать моды]]" Margin="0,0,6,0"/>
+        <ComboBox x:Name="Profiles" DockPanel.Dock="Right" Margin="0,0,6,0" MaxWidth="230"/>
+        <TextBlock DockPanel.Dock="Right" Text="[[MO2 profile||Профиль MO2]]" Foreground="{StaticResource Dim}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+      </DockPanel>
+    </Border>
+    <Grid>
+      <DockPanel x:Name="PageMake">
+        <Border DockPanel.Dock="Top" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1" Margin="16,14,16,12" Padding="12,9">
+          <DockPanel>
+            <Border x:Name="Gauge" Width="130" Height="10" Background="#111314" Margin="0,0,14,0"><Border x:Name="GaugeBar" Background="{StaticResource Accent}" HorizontalAlignment="Left"/></Border>
+            <Button x:Name="MeasureBtn" DockPanel.Dock="Right"/>
+            <TextBlock x:Name="MeasureHint" DockPanel.Dock="Right" TextAlignment="Right" VerticalAlignment="Center" Margin="14,0" MaxWidth="330"/>
+            <StackPanel VerticalAlignment="Center"><TextBlock x:Name="MeasureText"/><TextBlock x:Name="Suggest" Foreground="{StaticResource Warn}" Visibility="Collapsed"/><Button x:Name="LoadedBtn" Style="{StaticResource Link}" Content="[[Show what the game loaded||Показать, что загрузила игра]]"/></StackPanel>
+          </DockPanel>
+        </Border>
+        <UniformGrid DockPanel.Dock="Top" Rows="1" Margin="16,0,8,12">
+          <RadioButton x:Name="PLight" Style="{StaticResource Preset}" Content="[[Light||Слабый]]" Tag="[[8K becomes 4K, 6K becomes 3K||8K станет 4K, 6K станет 3K]]"/>
+          <RadioButton x:Name="PBalanced" Style="{StaticResource Preset}" Content="[[Balanced||Средний]]" Tag="[[4K becomes 2K, 8K becomes 4K||4K станет 2K, 8K станет 4K]]"/>
+          <RadioButton x:Name="PStrong" Style="{StaticResource Preset}" Content="[[Strong||Сильный]]" Tag="[[2K at most, trees and vehicles 1K||Не больше 2K, деревья и машины 1K]]"/>
+          <RadioButton x:Name="PCustom" Style="{StaticResource Preset}" Content="[[Custom||Свой]]" Tag="[[Your own limit for each type||Своё ограничение для каждого типа]]"/>
+        </UniformGrid>
+        <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Margin="0,12,0,0" Padding="16,12">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Right" Margin="16,0,0,0" MinWidth="230">
+              <TextBlock x:Name="Total" FontSize="18" FontWeight="SemiBold" TextAlignment="Right"/><TextBlock x:Name="TotalNote" FontSize="12.5" Foreground="{StaticResource Dim}" TextAlignment="Right"/>
+              <Button x:Name="GoBtn" Style="{StaticResource Primary}" Content="[[Make packs…||Создать наборы…]]" HorizontalAlignment="Right" Margin="0,8,0,0"/>
+            </StackPanel>
+            <WrapPanel VerticalAlignment="Center">
+              <StackPanel Margin="0,0,28,0">
+                <DockPanel Margin="0,4" LastChildFill="False"><CheckBox x:Name="PlaceBox" Content="[[Enable the packs and place them in MO2||Включить наборы и расставить их в MO2]]"/><Button Style="{StaticResource Help}" ToolTip="[[Turns each pack on in the chosen MO2 profile and puts it directly below its original mod. The mod order is backed up first and can be undone. Untick it to do this yourself.||Включает каждый набор в выбранном профиле MO2 и ставит его сразу под исходным модом. Сначала сохраняется копия порядка модов, изменение можно отменить. Снимите галочку, чтобы сделать это самому.]]"/></DockPanel>
+                <DockPanel Margin="0,4" LastChildFill="False"><CheckBox x:Name="CompressBox" Content="[[Compress uncompressed textures||Сжимать несжатые текстуры]]"/><Button Style="{StaticResource Help}" ToolTip="[[Some mods ship textures without compression, which take 4 times more VRAM than needed. This converts them to BC7. It is slower, and tiny color differences are possible. The size stays the same unless your limit shrinks it. Needs a DirectX 11 renderer.||Некоторые моды содержат текстуры без сжатия: они занимают в 4 раза больше видеопамяти, чем нужно. Они будут переведены в BC7. Это медленнее, возможны крошечные отличия цвета. Размер меняется, только если его уменьшает ваше ограничение. Нужен рендер DirectX 11.]]"/><TextBlock x:Name="CompressNote" FontSize="12.5" Foreground="{StaticResource Dim}" VerticalAlignment="Center" Margin="7,0,0,0"/></DockPanel>
+                <DockPanel Margin="0,4" LastChildFill="False"><CheckBox x:Name="NoMipsBox" Content="[[Shrink textures without smaller versions||Уменьшать текстуры без уменьшенных версий]]"/><Button Style="{StaticResource Help}" ToolTip="[[Most textures contain ready-made smaller versions, and VRAM Saver simply uses one of them. Some have none, so a smaller version has to be calculated. It is slower, and the result can look slightly different.||Большинство текстур содержат готовые уменьшенные версии, и VRAM Saver просто берёт одну из них. В некоторых их нет, и уменьшенную версию приходится вычислять. Это медленнее, результат может немного отличаться.]]"/><TextBlock x:Name="NoMipsNote" FontSize="12.5" Foreground="{StaticResource Dim}" VerticalAlignment="Center" Margin="7,0,0,0"/></DockPanel>
+              </StackPanel>
+              <StackPanel>
+                <DockPanel Margin="0,2" LastChildFill="False"><TextBlock Text="[[Textures at once||Текстур одновременно]]" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox x:Name="ThreadsBox"/><Button Style="{StaticResource Help}" ToolTip="[[How many textures are processed at the same time. More is faster but uses more processor and memory. Choose 2 if your PC slows down. The result is the same.||Сколько текстур обрабатывается одновременно. Больше - быстрее, но сильнее нагружает процессор и память. Если компьютер тормозит, выберите 2. Результат одинаковый.]]"/></DockPanel>
+                <DockPanel Margin="0,2" LastChildFill="False"><TextBlock Text="[[Never change||Не менять]]" VerticalAlignment="Center" Margin="0,0,8,0"/><Button x:Name="KeepBtn"/><Button Style="{StaticResource Help}" ToolTip="[[Your list of textures that always stay as they are. Add one with Keep, next to the texture on the right.||Ваш список текстур, которые всегда остаются как есть. Добавить текстуру можно кнопкой «Не менять» справа.]]"/></DockPanel>
+              </StackPanel>
+            </WrapPanel>
+          </DockPanel>
+        </Border>
+        <Grid x:Name="Panes" Margin="16,0">
+          <Grid.ColumnDefinitions><ColumnDefinition x:Name="ListCol" Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition x:Name="SideCol" Width="324"/></Grid.ColumnDefinitions>
+          <Border BorderBrush="{StaticResource Line}" BorderThickness="1">
+            <DockPanel>
+              <DockPanel DockPanel.Dock="Top" Margin="13,7,12,7">
+                <Button x:Name="TicksBtn" DockPanel.Dock="Right" Content="[[Recommended ticks||Рекомендуемые галочки]]" FontSize="13" Padding="10,4" ToolTip="[[Forgets your own ticks and goes back to the ones VRAM Saver suggests.||Сбрасывает ваши галочки и возвращает те, что предлагает VRAM Saver.]]"/>
+                <TextBlock x:Name="FindNote" DockPanel.Dock="Right" FontSize="12.5" Foreground="{StaticResource Dim}" VerticalAlignment="Center" Margin="10,0"/>
+                <Grid MaxWidth="320" HorizontalAlignment="Left" Width="260"><TextBox x:Name="FindBox" Padding="7,4" FontSize="13" AutomationProperties.Name="[[Find a mod||Найти мод]]"/><TextBlock x:Name="FindHint" Text="[[Find a mod by name||Найти мод по названию]]" FontSize="13" Foreground="#7d8483" IsHitTestVisible="False" VerticalAlignment="Center" Margin="11,0,0,0"/></Grid>
+              </DockPanel>
+              <Border DockPanel.Dock="Top" Background="{StaticResource Panel}" Padding="0,7">
+                <Grid x:Name="HeadRow" TextBlock.FontSize="12.5" TextBlock.FontWeight="SemiBold" TextBlock.Foreground="#b9beba">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/><ColumnDefinition Width="112"/><ColumnDefinition Width="90"/><ColumnDefinition Width="78"/><ColumnDefinition Width="78"/><ColumnDefinition Width="86"/><ColumnDefinition Width="100"/></Grid.ColumnDefinitions>
+                  <Button x:Name="HMod" Grid.Column="1" Style="{StaticResource Head}" Tag="[[Mod||Мод]]" HorizontalContentAlignment="Left"/><Button x:Name="HType" Grid.Column="2" Style="{StaticResource Head}" Tag="[[Type||Тип]]" HorizontalContentAlignment="Left"/><Button x:Name="HCount" Grid.Column="3" Style="{StaticResource Head}" Tag="[[To change||Изменить]]"/><Button x:Name="HNow" Grid.Column="4" Style="{StaticResource Head}" Tag="[[Now||Сейчас]]"/><Button x:Name="HAfter" Grid.Column="5" Style="{StaticResource Head}" Tag="[[After||После]]"/><Button x:Name="HSaves" Grid.Column="6" Style="{StaticResource Head}" Tag="[[Saves||Экономия]]"/><Button x:Name="HLess" Grid.Column="7" Style="{StaticResource Head}" Tag="[[Less VRAM||Меньше на]]" Margin="0,0,12,0"/>
+                </Grid>
+              </Border>
+              <Grid>
+                <ListBox x:Name="Rows"><ListBox.ItemTemplate><DataTemplate>
+                  <Grid Margin="0,7" Background="Transparent" ToolTip="{Binding Tip}" ToolTipService.InitialShowDelay="350" ToolTipService.ShowDuration="60000"><Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/><ColumnDefinition Width="112"/><ColumnDefinition Width="90"/><ColumnDefinition Width="78"/><ColumnDefinition Width="78"/><ColumnDefinition Width="86"/><ColumnDefinition Width="100"/></Grid.ColumnDefinitions>
+                    <CheckBox IsChecked="{Binding On, Mode=TwoWay}" Margin="13,0,0,0" AutomationProperties.Name="{Binding Name}"/>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0" Opacity="{Binding Fade}"><TextBlock Text="{Binding Name}"/><TextBlock Text="{Binding Made}" FontSize="12" Foreground="{StaticResource Dim}" Visibility="{Binding MadeVisible}"/></StackPanel>
+                    <TextBlock Grid.Column="2" Text="{Binding Kind}" VerticalAlignment="Center" Opacity="{Binding Fade}"/><TextBlock Grid.Column="3" Text="{Binding Count}" TextAlignment="Right" VerticalAlignment="Center" Opacity="{Binding Fade}"/><TextBlock Grid.Column="4" Text="{Binding Now}" TextAlignment="Right" VerticalAlignment="Center" Opacity="{Binding Fade}"/><TextBlock Grid.Column="5" Text="{Binding After}" TextAlignment="Right" VerticalAlignment="Center" Opacity="{Binding Fade}"/><TextBlock Grid.Column="6" Text="{Binding Saves}" Foreground="{StaticResource Good}" TextAlignment="Right" VerticalAlignment="Center" Opacity="{Binding Fade}"/><TextBlock Grid.Column="7" Text="{Binding Less}" Foreground="{StaticResource Good}" TextAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0" Opacity="{Binding Fade}"/>
+                  </Grid></DataTemplate></ListBox.ItemTemplate></ListBox>
+                <TextBlock x:Name="Empty" Foreground="{StaticResource Dim}" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" MaxWidth="420"/>
+              </Grid>
+            </DockPanel>
+          </Border>
+          <GridSplitter x:Name="Split" Grid.Column="1" Style="{StaticResource Splitter}" AutomationProperties.Name="[[Width of the right pane||Ширина правой панели]]" ToolTip="[[Drag to resize. Double-click for the usual width.||Потяните, чтобы изменить ширину. Двойной щелчок вернёт обычную.]]"/>
+          <Border Grid.Column="2" BorderBrush="{StaticResource Line}" BorderThickness="1"><ScrollViewer><StackPanel x:Name="Side" Margin="12"/></ScrollViewer></Border>
+        </Grid>
+      </DockPanel>
+      <DockPanel x:Name="PageMy" Visibility="Collapsed" Margin="16,14">
+        <DockPanel DockPanel.Dock="Top" LastChildFill="False" Margin="0,0,0,12"><CheckBox x:Name="AllBox" Margin="13,0,12,0" ToolTip="[[Select all packs||Выбрать все наборы]]" AutomationProperties.Name="[[Select all packs||Выбрать все наборы]]"/><TextBlock x:Name="MyTitle" FontWeight="SemiBold" VerticalAlignment="Center"/><Button x:Name="FixAllBtn" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="[[Fix all||Исправить всё]]" Margin="8,0,0,0"/><Button x:Name="UndoBtn" DockPanel.Dock="Right" Content="[[Undo MO2 change||Отменить изменения в MO2]]" Margin="8,0,0,0"/><Button x:Name="RemoveBtn" DockPanel.Dock="Right" Margin="8,0,0,0"/><Button x:Name="CheckBtn" DockPanel.Dock="Right" Content="[[Check again||Проверить снова]]"/></DockPanel>
+        <Border BorderBrush="{StaticResource Line}" BorderThickness="1" Background="{StaticResource Deep}"><ScrollViewer><StackPanel x:Name="MyList"/></ScrollViewer></Border>
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+  <Grid x:Name="Over" Background="#B0000000" Visibility="Collapsed"><Border MaxWidth="680" Margin="30" VerticalAlignment="Center" Background="#232728" BorderBrush="#555c5d" BorderThickness="1" Padding="18"><DockPanel x:Name="Dlg"/></Border></Grid>
+</Grid>
